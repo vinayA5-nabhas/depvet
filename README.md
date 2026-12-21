@@ -1,5 +1,10 @@
 # DepVet CLI (`0.3.0-M3`)
 
+[![DepVet CI](https://github.com/vinayA5-nabhas/depvet/actions/workflows/ci.yml/badge.svg)](https://github.com/vinayA5-nabhas/depvet/actions/workflows/ci.yml)
+![CLI](https://img.shields.io/badge/interface-CLI-111111)
+![Java 21](https://img.shields.io/badge/Java-21-ED8B00)
+![Maven](https://img.shields.io/badge/Maven-3.x-C71A36)
+
 DepVet is a lightweight **Java 21** command-line tool that vets candidate open-source package versions **before adoption**. Given an exact package version (`ECOSYSTEM:NAME@VERSION`) or a supported manifest file, it fetches evidence from Google's public `deps.dev` v3 API, evaluates a versioned policy (plus optional repo-committed waivers), and produces an explainable **Decision Record** stamped with a deterministic SHA-256 hash of the underlying evidence snapshot.
 
 ---
