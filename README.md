@@ -63,7 +63,7 @@ cd depvet
 
 **Git Bash / Linux / macOS:**
 ```bash
-unzip -o depvet-m3-updated.zip
+unzip -o depvet.zip
 cd depvet
 ```
 
