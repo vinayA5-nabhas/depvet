@@ -1,0 +1,45 @@
+# Sample custom policy file for DepVet CLI.
+# Pass it with: java -jar target/depvet.jar check npm:lodash@4.17.21 --policy sample-policy.yaml
+# Any field you omit automatically falls back to DepVet's built-in defaults.
+
+policyVersion: "acme-corp-1.0"
+requiredSnapshotSchema: "1.0"
+
+# CVSS v3 severity thresholds:
+# - Advisories >= failOnCvssAtLeast cause FAIL (exit code 1)
+# - Advisories >= warnOnCvssAtLeast cause WARN
+failOnCvssAtLeast: 7.0
+warnOnCvssAtLeast: 4.0
+
+# Fail when the target package version is marked deprecated upstream
+failOnDeprecated: true
+
+# Warn if the linked source repository's OpenSSF Scorecard is below this value (0.0 - 10.0)
+warnBelowScorecard: 5.5
+
+# SPDX identifiers automatically permitted (and usable inside dual "A OR B" licenses)
+allowedLicenses:
+  - "MIT"
+  - "Apache-2.0"
+  - "BSD-2-Clause"
+  - "BSD-3-Clause"
+  - "ISC"
+  - "0BSD"
+  - "Unlicense"
+
+# SPDX identifiers that automatically fail policy evaluation
+deniedLicenses:
+  - "AGPL-3.0-only"
+  - "AGPL-3.0-or-later"
+  - "GPL-3.0-only"
+  - "GPL-3.0-or-later"
+  - "GPL-2.0-only"
+  - "GPL-2.0-or-later"
+  - "SSPL-1.0"
+
+# Missing license metadata is a factual finding (FAIL or WARN), never UNKNOWN
+onMissingLicense: FAIL
+
+# How to treat UNKNOWN findings (e.g., package not indexed, Scorecard missing, graph unavailable):
+# WARN (default) or FAIL (strict fail-closed on missing coverage)
+onUnknown: WARN

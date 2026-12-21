@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DepVet Candidate Comparison</title>
+<style>
+:root { --bg:#ffffff; --fg:#111111; --muted:#555555; --border:#d8d8d8; --panel:#f7f7f7; }
+* { box-sizing:border-box; }
+body { margin:0; padding:32px; font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--fg); line-height:1.5; }
+.wrap { max-width:1080px; margin:0 auto; }
+header { border-bottom:2px solid var(--fg); padding-bottom:16px; margin-bottom:24px; display:flex; justify-content:space-between; align-items:flex-end; gap:16px; flex-wrap:wrap; }
+h1 { margin:0; font-size:1.5rem; letter-spacing:-0.02em; }
+h2 { margin:28px 0 12px; font-size:1.05rem; text-transform:uppercase; letter-spacing:0.06em; color:var(--muted); }
+.meta { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; background:var(--panel); border:1px solid var(--border); padding:16px; margin-bottom:24px; }
+.meta div strong { display:block; font-size:0.72rem; text-transform:uppercase; letter-spacing:0.06em; color:var(--muted); }
+.meta code, td code { font-family:ui-monospace,SFMono-Regular,Consolas,monospace; font-size:0.86rem; word-break:break-all; }
+.badge { display:inline-block; padding:3px 10px; font-weight:700; font-size:0.78rem; letter-spacing:0.05em; border:1px solid var(--fg); }
+.badge-PASS { background:#e8f5e9; color:#1b5e20; border-color:#1b5e20; }
+.badge-WARN { background:#fff8e1; color:#8d6e00; border-color:#8d6e00; }
+.badge-FAIL, .badge-ERROR { background:#ffebee; color:#b71c1c; border-color:#b71c1c; }
+.badge-UNKNOWN { background:#eceff1; color:#37474f; border-color:#37474f; }
+.badge-WAIVED { background:#e3f2fd; color:#0d47a1; border-color:#0d47a1; }
+table { width:100%; border-collapse:collapse; margin-bottom:20px; font-size:0.9rem; }
+th, td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--border); vertical-align:top; }
+th { background:var(--panel); font-size:0.76rem; text-transform:uppercase; letter-spacing:0.05em; color:var(--muted); }
+footer { margin-top:28px; padding-top:14px; border-top:1px solid var(--border); font-size:0.82rem; color:var(--muted); }
+</style>
+</head>
+<body>
+<main class="wrap">
+<header><div><h1>DepVet Candidate Comparison</h1></div></header>
+<section class="meta">
+<div><strong>Policy</strong><code>default-1.0</code></div>
+<div><strong>Tool Version</strong><code>0.3.0-M3</code></div>
+<div><strong>Evaluated At</strong><code>2026-12-21T05:55:48.370155600Z</code></div>
+<div><strong>Summary</strong><code>Total 2 | PASS 1 | WARN 0 | FAIL 1 | ERROR 0 | SKIPPED 0</code></div>
+</section>
+<h2>Target Results</h2>
+<table><thead><tr><th>Target</th><th>Verdict</th><th>Fails</th><th>Warns</th><th>Waived</th><th>Unknowns</th><th>Snapshot SHA-256 / Error</th></tr></thead><tbody>
+<tr><td><code>npm:lodash@4.17.21</code></td><td><span class="badge badge-FAIL">FAIL</span></td><td>1</td><td>1</td><td>0</td><td>0</td><td><code>a8544c6c2249</code></td></tr>
+<tr><td><code>npm:ramda@0.30.1</code></td><td><span class="badge badge-PASS">PASS</span></td><td>0</td><td>0</td><td>0</td><td>0</td><td><code>13543570a942</code></td></tr>
+</tbody></table>
+<h2>Notable Findings</h2>
+<table><thead><tr><th>Status</th><th>Scope</th><th>Rule</th><th>Subject</th><th>Details</th></tr></thead><tbody>
+<tr><td><span class="badge badge-FAIL">FAIL</span></td><td>DIRECT</td><td><code>DIRECT_VULNERABILITY</code></td><td><code>npm:lodash@4.17.21</code></td><td>GHSA-r5fr-rjxr-66jc (CVE-2026-4800) [CVSS 8.1 &gt;= 7.0]: lodash vulnerable to Code Injection via `_.template` imports key names</td></tr>
+<tr><td><span class="badge badge-WARN">WARN</span></td><td>DIRECT</td><td><code>DIRECT_VULNERABILITY</code></td><td><code>npm:lodash@4.17.21</code></td><td>GHSA-xxjr-mmjv-4gpg (CVE-2025-13465) [CVSS 6.5 &gt;= 4.0]: Lodash has Prototype Pollution Vulnerability in `_.unset`, `_.omit`, and `_.pullAt` functions</td></tr>
+</tbody></table>
+<footer><strong>Disclaimer:</strong> License metadata is sourced from deps.dev as factual input only and is not legal advice. Confirm license obligations with legal or compliance before adoption.</footer>
+</main>
+</body>
+</html>
