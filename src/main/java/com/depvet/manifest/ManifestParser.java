@@ -26,23 +26,49 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Strictly read-only manifest parser supporting five common ecosystems/files:
+ * Strictly read-only manifest parser supporting five ecosystems using explicit filename matching:
  * <ul>
- *   <li>Maven {@code pom.xml} (XXE-hardened DOM + {@code <properties>} substitution)</li>
- *   <li>npm {@code package.json} and {@code package-lock.json} (v2/v3)</li>
- *   <li>Python {@code requirements.txt} (exact {@code ==} / {@code ===} pins)</li>
- *   <li>Go {@code go.mod} (single-line and block {@code require} directives)</li>
+ *   <li>Maven: exact {@code pom.xml} (XXE-hardened DOM + {@code <properties>} substitution)</li>
+ *   <li>npm: exact {@code package.json}, {@code package-lock.json}, or {@code npm-shrinkwrap.json}</li>
+ *   <li>Python: {@code requirements.txt}, {@code requirements-*.txt}, or {@code *-requirements.txt}</li>
+ *   <li>Go: exact {@code go.mod} (single-line and block {@code require} directives)</li>
  * </ul>
  *
- * <p><strong>Security guarantees:</strong> Never invokes {@code mvn}, {@code npm}, {@code pip}, or
- * {@code go}. Unpinned ranges, BOM-managed versions, or VCS/URL dependencies are reported transparently
- * in {@link ManifestParseResult#skipped()} instead of guessed.
+ * <p><strong>Filename &amp; lockfile behavior:</strong>
+ * <ul>
+ *   <li><strong>No loose extension matching:</strong> arbitrary files such as {@code notes.txt},
+ *       {@code config.json}, or {@code settings.xml} are rejected with {@link IllegalArgumentException}.</li>
+ *   <li><strong>Unsupported lockfiles reported as {@code SKIPPED}:</strong> known lockfiles not yet
+ *       parsed in v1 (such as {@code yarn.lock}, {@code pnpm-lock.yaml}, {@code poetry.lock},
+ *       {@code Pipfile.lock}, {@code Cargo.lock}, {@code Gemfile.lock}, {@code go.sum},
+ *       {@code uv.lock}, {@code composer.lock}, or {@code packages.lock.json}) return zero packages
+ *       and an explicit {@link SkippedEntry} instead of failing abruptly.</li>
+ *   <li><strong>Security guarantee:</strong> never invokes {@code mvn}, {@code npm}, {@code pip}, or {@code go}.</li>
+ * </ul>
  */
 public class ManifestParser {
+
+    /**
+     * Known dependency lockfiles not parsed in v1; reported transparently as {@code SKIPPED}
+     * rather than failing with an invalid-manifest error or mis-parsing them.
+     */
+    public static final Set<String> UNSUPPORTED_LOCKFILES = Set.of(
+            "yarn.lock",
+            "pnpm-lock.yaml",
+            "poetry.lock",
+            "pipfile.lock",
+            "cargo.lock",
+            "gemfile.lock",
+            "go.sum",
+            "uv.lock",
+            "composer.lock",
+            "packages.lock.json"
+    );
 
     /** Matches Maven property placeholders such as {@code ${jackson.version}}. */
     private static final Pattern MAVEN_PROP_PATTERN = Pattern.compile("\\$\\{([^}]+)\\}");
@@ -69,40 +95,84 @@ public class ManifestParser {
     public ManifestParser() {}
 
     /**
-     * Auto-detects the manifest format from its filename and parses pinned dependencies read-only.
+     * Detects the manifest format strictly by filename and parses pinned dependencies read-only.
      *
-     * @param manifestPath path to {@code pom.xml}, {@code package.json}, {@code package-lock.json},
-     *                     {@code requirements.txt}, or {@code go.mod}
+     * <p>Known unsupported lockfiles (such as {@code yarn.lock} and {@code pnpm-lock.yaml}) are
+     * returned as a {@link ManifestParseResult} with zero packages and one {@code SKIPPED} entry.
+     * Arbitrary unrelated filenames (such as {@code notes.txt}) throw {@link IllegalArgumentException}.
+     *
+     * @param manifestPath path to a supported manifest or known lockfile
      * @param includeDev   if {@code true}, includes Maven {@code test}-scoped, npm {@code devDependencies},
      *                     and Go {@code // indirect} entries
      * @return {@link ManifestParseResult} with exact pinned packages and any skipped entries
-     * @throws IOException              if the file cannot be read or is malformed
-     * @throws IllegalArgumentException if the file type is unsupported
+     * @throws IOException              if the file cannot be read or is malformed XML/JSON
+     * @throws IllegalArgumentException if the filename is neither a supported manifest nor a recognized lockfile
      */
     public ManifestParseResult parse(Path manifestPath, boolean includeDev) throws IOException {
         if (manifestPath == null || !Files.isRegularFile(manifestPath)) {
             throw new IOException("Manifest file does not exist: " + manifestPath);
         }
 
-        String fileName = manifestPath.getFileName().toString().toLowerCase(Locale.ROOT);
-        if (fileName.endsWith(".xml")) {
+        String originalName = manifestPath.getFileName().toString();
+        String lowerName = originalName.toLowerCase(Locale.ROOT);
+
+        // Step 1: Match exact supported manifest filenames (never bare extensions like *.txt or *.xml).
+        if ("pom.xml".equals(lowerName)) {
             return parsePomXml(manifestPath, includeDev);
         }
-        if (fileName.equals("package-lock.json") || fileName.endsWith("-lock.json")) {
+        if ("package-lock.json".equals(lowerName) || "npm-shrinkwrap.json".equals(lowerName)) {
             return parsePackageLockJson(manifestPath, includeDev);
         }
-        if (fileName.endsWith(".json")) {
+        if ("package.json".equals(lowerName)) {
             return parsePackageJson(manifestPath, includeDev);
         }
-        if (fileName.endsWith(".txt")) {
+        if (isRequirementsFilename(lowerName)) {
             return parseRequirementsTxt(manifestPath);
         }
-        if (fileName.equals("go.mod") || fileName.endsWith(".mod")) {
+        if ("go.mod".equals(lowerName)) {
             return parseGoMod(manifestPath, includeDev);
         }
+
+        // Step 2: Report known unsupported lockfiles transparently as SKIPPED instead of mis-parsing or crashing.
+        if (UNSUPPORTED_LOCKFILES.contains(lowerName)) {
+            return new ManifestParseResult(
+                    originalName,
+                    List.of(),
+                    List.of(new SkippedEntry(
+                            originalName,
+                            "Unsupported lockfile format '" + originalName
+                                    + "'; read-only scan currently supports pom.xml, package.json, package-lock.json, "
+                                    + "npm-shrinkwrap.json, requirements*.txt, and go.mod"
+                    ))
+            );
+        }
+
+        // Step 3: Reject arbitrary unrelated files (e.g., notes.txt, config.json, settings.xml).
         throw new IllegalArgumentException(
-                "Unsupported manifest file '" + fileName
-                        + "'. Supported: pom.xml, package.json, package-lock.json, requirements.txt, go.mod");
+                "Unsupported manifest filename '" + originalName
+                        + "'. Supported filenames: pom.xml, package.json, package-lock.json, "
+                        + "npm-shrinkwrap.json, requirements.txt (or requirements-*.txt / *-requirements.txt), go.mod");
+    }
+
+    /**
+     * Checks whether a lowercase filename matches standard Python requirements naming conventions:
+     * {@code requirements.txt}, {@code requirements-*.txt}, or {@code *-requirements.txt}.
+     * Rejects unrelated text files like {@code notes.txt}.
+     *
+     * @param lowerName lowercase filename without directory path
+     * @return {@code true} if the filename is a recognized Python requirements file
+     */
+    static boolean isRequirementsFilename(String lowerName) {
+        if ("requirements.txt".equals(lowerName)) {
+            return true;
+        }
+        if (!lowerName.endsWith(".txt")) {
+            return false;
+        }
+        return lowerName.startsWith("requirements-")
+                || lowerName.startsWith("requirements_")
+                || lowerName.endsWith("-requirements.txt")
+                || lowerName.endsWith("_requirements.txt");
     }
 
     /** Parses a Maven {@code pom.xml} file read-only with XXE protection and {@code <properties>} substitution. */
@@ -200,12 +270,12 @@ public class ManifestParser {
         return new ManifestParseResult("package.json", new ArrayList<>(uniquePackages.values()), skipped);
     }
 
-    /** Parses an npm {@code package-lock.json} (lockfileVersion 2 or 3) read-only for exact pinned versions. */
+    /** Parses an npm {@code package-lock.json} / {@code npm-shrinkwrap.json} (v2/v3) read-only for exact versions. */
     private ManifestParseResult parsePackageLockJson(Path lockPath, boolean includeDev) throws IOException {
         JsonNode root = JsonSupport.prettyMapper().readTree(lockPath.toFile());
         JsonNode packagesNode = root.path("packages");
         if (!packagesNode.isObject()) {
-            throw new IOException("Unsupported package-lock.json: expected lockfileVersion 2/3 'packages' object");
+            throw new IOException("Unsupported lockfile JSON: expected lockfileVersion 2/3 'packages' object");
         }
 
         Map<String, PackageRef> uniquePackages = new LinkedHashMap<>();
@@ -232,7 +302,7 @@ public class ManifestParser {
 
             String version = pkgNode.path("version").asText("");
             if (version.isBlank()) {
-                skipped.add(new SkippedEntry("npm:" + pkgName, "Missing exact version in package-lock.json"));
+                skipped.add(new SkippedEntry("npm:" + pkgName, "Missing exact version in lockfile"));
                 continue;
             }
 
@@ -240,11 +310,11 @@ public class ManifestParser {
             uniquePackages.putIfAbsent(ref.canonicalId(), ref);
         }
 
-        return new ManifestParseResult("package-lock.json", new ArrayList<>(uniquePackages.values()), skipped);
+        return new ManifestParseResult(lockPath.getFileName().toString(), new ArrayList<>(uniquePackages.values()), skipped);
     }
 
     /**
-     * Parses a Python {@code requirements.txt} file read-only.
+     * Parses a Python requirements file read-only.
      * Collects exact {@code ==}/{@code ===} pins (stripping extras and environment markers) and skips
      * floating ranges ({@code >=}, {@code ~=}), option flags ({@code -r}, {@code -e}), and direct URLs.
      */
@@ -260,14 +330,12 @@ public class ManifestParser {
                 continue;
             }
 
-            // Skip pip CLI directives (-r, -e, --hash, --index-url, etc.) without executing pip.
             if (line.startsWith("-")) {
                 skipped.add(new SkippedEntry("pypi:" + line,
                         "Pip directive/option skipped; read-only scan does not follow -r/-e or run pip"));
                 continue;
             }
 
-            // Strip PEP 508 environment markers and trailing line continuations.
             int semiIdx = line.indexOf(';');
             String specPart = (semiIdx >= 0 ? line.substring(0, semiIdx) : line).trim();
             if (specPart.endsWith("\\")) {
@@ -290,7 +358,7 @@ public class ManifestParser {
             }
         }
 
-        return new ManifestParseResult("requirements.txt", new ArrayList<>(uniquePackages.values()), skipped);
+        return new ManifestParseResult(reqPath.getFileName().toString(), new ArrayList<>(uniquePackages.values()), skipped);
     }
 
     /**

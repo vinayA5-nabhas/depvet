@@ -6,6 +6,23 @@
   <name>DepVet CLI</name>
   <version>0.3.0-M3</version>
   <description>Pre-adoption open-source dependency vetting CLI backed by Google deps.dev v3</description>
+  <url>https://github.com/vinayA5-nabhas/depvet</url>
+  <issueManagement>
+    <system>GitHub Issues</system>
+    <url>https://github.com/vinayA5-nabhas/depvet/issues</url>
+  </issueManagement>
+  <licenses>
+    <license>
+      <name>MIT License</name>
+      <url>https://opensource.org/licenses/MIT</url>
+      <distribution>repo</distribution>
+    </license>
+  </licenses>
+  <scm>
+    <connection>scm:git:https://github.com/vinayA5-nabhas/depvet.git</connection>
+    <developerConnection>scm:git:ssh://git@github.com/vinayA5-nabhas/depvet.git</developerConnection>
+    <url>https://github.com/vinayA5-nabhas/depvet</url>
+  </scm>
   <build>
     <plugins>
       <plugin>
@@ -25,8 +42,8 @@
           <docencoding>UTF-8</docencoding>
           <charset>UTF-8</charset>
           <show>protected</show>
-          <windowtitle>DepVet CLI 0.3.0-M3 API Documentation</windowtitle>
-          <doctitle>DepVet CLI - Pre-Adoption Dependency Vetting Tool (M3)</doctitle>
+          <windowtitle>DepVet CLI ${project.version} API Documentation</windowtitle>
+          <doctitle>DepVet CLI - Pre-Adoption Dependency Vetting Tool (${project.version})</doctitle>
           <failOnError>true</failOnError>
         </configuration>
       </plugin>
@@ -44,6 +61,9 @@
               <transformers>
                 <transformer>
                   <mainClass>com.depvet.DepVetCli</mainClass>
+                </transformer>
+                <transformer>
+                  <projectName>DepVet CLI</projectName>
                 </transformer>
               </transformers>
               <filters>

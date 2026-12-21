@@ -1,5 +1,7 @@
 package com.depvet.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 import java.time.Instant;
 import java.util.List;
 
@@ -63,6 +65,7 @@ public record BatchReport(
          *
          * @return {@code true} when {@code error} is non-null
          */
+        @JsonIgnore
         public boolean isError() {
             return error != null;
         }

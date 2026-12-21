@@ -12,8 +12,8 @@ import java.nio.file.Path;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Unit tests for read-only {@link ManifestParser} covering {@code pom.xml}, {@code package.json},
- * {@code package-lock.json}, {@code requirements.txt}, {@code go.mod}, and XXE rejection.
+ * Unit tests for read-only {@link ManifestParser} covering strict filename matching,
+ * unsupported lockfiles reported as {@code SKIPPED}, XXE rejection, and all 5 supported manifest types.
  */
 class ManifestParserTest {
 
@@ -73,6 +73,45 @@ class ManifestParserTest {
     }
 
     @Test
+    void rejectsArbitraryExtensionMatchedFilesLikeNotesTxtAndConfigJson(@TempDir Path tempDir) throws Exception {
+        Path notes = tempDir.resolve("notes.txt");
+        Files.writeString(notes, "requests==2.32.3\n");
+        assertThrows(IllegalArgumentException.class, () -> parser.parse(notes, false));
+
+        Path configJson = tempDir.resolve("config.json");
+        Files.writeString(configJson, "{\"dependencies\":{\"lodash\":\"4.17.21\"}}");
+        assertThrows(IllegalArgumentException.class, () -> parser.parse(configJson, false));
+
+        Path settingsXml = tempDir.resolve("settings.xml");
+        Files.writeString(settingsXml, "<settings/>");
+        assertThrows(IllegalArgumentException.class, () -> parser.parse(settingsXml, false));
+
+        Path randomMod = tempDir.resolve("custom.mod");
+        Files.writeString(randomMod, "require github.com/google/uuid v1.6.0\n");
+        assertThrows(IllegalArgumentException.class, () -> parser.parse(randomMod, false));
+    }
+
+    @Test
+    void reportsUnsupportedLockfilesAsSkipped(@TempDir Path tempDir) throws Exception {
+        Path yarnLock = tempDir.resolve("yarn.lock");
+        Files.writeString(yarnLock, "# yarn lockfile v1\n");
+
+        ManifestParseResult yarnRes = parser.parse(yarnLock, false);
+        assertTrue(yarnRes.packages().isEmpty());
+        assertEquals(1, yarnRes.skipped().size());
+        assertEquals("yarn.lock", yarnRes.skipped().get(0).coordinate());
+        assertTrue(yarnRes.skipped().get(0).reason().contains("Unsupported lockfile format"));
+
+        Path pnpmLock = tempDir.resolve("pnpm-lock.yaml");
+        Files.writeString(pnpmLock, "lockfileVersion: '9.0'\n");
+
+        ManifestParseResult pnpmRes = parser.parse(pnpmLock, false);
+        assertTrue(pnpmRes.packages().isEmpty());
+        assertEquals(1, pnpmRes.skipped().size());
+        assertEquals("pnpm-lock.yaml", pnpmRes.skipped().get(0).coordinate());
+    }
+
+    @Test
     void parsesPackageJsonAndPackageLockJson(@TempDir Path tempDir) throws Exception {
         Path pkgJson = tempDir.resolve("package.json");
         Files.writeString(pkgJson, """
@@ -106,8 +145,8 @@ class ManifestParserTest {
     }
 
     @Test
-    void parsesRequirementsTxtExactPinsAndSkipsRangesAndDirectives(@TempDir Path tempDir) throws Exception {
-        Path reqs = tempDir.resolve("requirements.txt");
+    void parsesRequirementsTxtVariantsExactPinsAndSkipsRangesAndDirectives(@TempDir Path tempDir) throws Exception {
+        Path reqs = tempDir.resolve("requirements-prod.txt");
         Files.writeString(reqs, """
                 # Core pinned packages
                 requests==2.32.3

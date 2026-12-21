@@ -138,6 +138,38 @@ class DepVetCliTest {
         }
     }
 
+
+    @Test
+    void scanReportsUnsupportedLockfileAsSkippedAndRejectsNotesTxt(@TempDir Path tempDir) throws Exception {
+        Path yarnLock = tempDir.resolve("yarn.lock");
+        Files.writeString(yarnLock, "# yarn lockfile v1\n");
+
+        // Normal scan on yarn.lock -> SKIPPED=1, exit 0
+        StringWriter out = new StringWriter();
+        CommandLine normalCmd = new CommandLine(new DepVetCli())
+                .setOut(new PrintWriter(out))
+                .setErr(new PrintWriter(new StringWriter()));
+        assertEquals(DepVetCli.EXIT_PASS, normalCmd.execute("scan", yarnLock.toString(), "--no-cache"));
+        assertTrue(out.toString().contains("SKIPPED=1"));
+        assertTrue(out.toString().contains("yarn.lock"));
+
+        // Strict scan on yarn.lock -> exit 1 because SKIPPED > 0
+        CommandLine strictCmd = new CommandLine(new DepVetCli())
+                .setOut(new PrintWriter(new StringWriter()))
+                .setErr(new PrintWriter(new StringWriter()));
+        assertEquals(DepVetCli.EXIT_POLICY_FAIL, strictCmd.execute("scan", yarnLock.toString(), "--no-cache", "--strict"));
+
+        // Arbitrary notes.txt -> exit 2 (INVALID_MANIFEST)
+        Path notes = tempDir.resolve("notes.txt");
+        Files.writeString(notes, "hello world\n");
+        StringWriter err = new StringWriter();
+        CommandLine badCmd = new CommandLine(new DepVetCli())
+                .setOut(new PrintWriter(new StringWriter()))
+                .setErr(new PrintWriter(err));
+        assertEquals(DepVetCli.EXIT_ERROR, badCmd.execute("scan", notes.toString()));
+        assertTrue(err.toString().contains("INVALID_MANIFEST"));
+    }
+
     private static void populateCleanGoodPkg(Map<String, Integer> statusByPath, Map<String, String> bodyByPath) {
         statusByPath.put("/v3/systems/npm/packages/good-pkg/versions/1.0.0", 200);
         bodyByPath.put("/v3/systems/npm/packages/good-pkg/versions/1.0.0", """

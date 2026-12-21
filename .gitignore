@@ -7,3 +7,4 @@ target/
 snapshot-*.json
 decision-*.json
 report-*.json
+dependency-reduced-pom.xml

@@ -146,15 +146,22 @@ DepVet requires an **exact version** (no floating ranges or `latest` tags) so vu
 
 ### Supported Manifest Files (`scan`)
 
-`scan` reads files directly without executing `mvn`, `npm`, `pip`, or `go`.
+`scan` reads files directly without executing `mvn`, `npm`, `pip`, or `go`. Detection keys on **exact manifest filenames** (not bare extensions like `*.txt` or `*.xml`), so unrelated files such as `notes.txt`, `config.json`, or `settings.xml` are rejected with `ERROR [INVALID_MANIFEST]` (exit code `2`).
 
-| File / Pattern | Parsed Entries | Skipped Transparently (`SKIPPED`) | `--include-dev` Effect |
+| Recognized Filename | Parsed Entries | Skipped Transparently (`SKIPPED`) | `--include-dev` Effect |
 | :--- | :--- | :--- | :--- |
-| `pom.xml` (`*.xml`) | Direct `<dependencies>` with literal versions or `${property}` values defined in `<properties>` (XXE-hardened XML parser) | Missing `<version>` (BOM/parent-managed), unresolved `${...}` placeholders, Maven ranges (`[1.0,2.0)`) | Includes `<scope>test</scope>` dependencies |
-| `package.json` (`*.json`) | Exact semver pins (e.g., `4.17.21`) | Ranges (`^`, `~`, `>=`, `*`, `x`, `\|\|`), URLs, workspace refs | Includes `devDependencies` |
-| `package-lock.json` (`*-lock.json`, v2/v3) | Top-level `packages["node_modules/..."]` entries | Entries missing an exact `version` field | Includes entries marked `"dev": true` |
-| `requirements.txt` (`*.txt`) | Exact `==` / `===` pins (extras and `;` markers stripped) | Ranges (`>=`, `~=`), pip flags (`-r`, `-e`, `--index-url`), VCS/URL specs | No change (all parsed lines use the same rule) |
-| `go.mod` (`*.mod`) | Single-line and `require ( ... )` module entries | Unrecognized or unpinned `require` entries | Includes `// indirect` entries |
+| `pom.xml` | Direct `<dependencies>` with literal versions or `${property}` values defined in `<properties>` (XXE-hardened XML parser) | Missing `<version>` (BOM/parent-managed), unresolved `${...}` placeholders, Maven ranges (`[1.0,2.0)`) | Includes `<scope>test</scope>` dependencies |
+| `package.json` | Exact semver pins (e.g., `4.17.21`) | Ranges (`^`, `~`, `>=`, `*`, `x`, `\|\|`), URLs, workspace refs | Includes `devDependencies` |
+| `package-lock.json`, `npm-shrinkwrap.json` (v2/v3) | Top-level `packages["node_modules/..."]` entries | Entries missing an exact `version` field | Includes entries marked `"dev": true` |
+| `requirements.txt`, `requirements-*.txt`, `requirements_*.txt`, `*-requirements.txt`, `*_requirements.txt` | Exact `==` / `===` pins (extras and `;` markers stripped) | Ranges (`>=`, `~=`), pip flags (`-r`, `-e`, `--index-url`), VCS/URL specs | No change (all parsed lines use the same rule) |
+| `go.mod` | Single-line and `require ( ... )` module entries | Unrecognized or unpinned `require` entries | Includes `// indirect` entries |
+
+#### Unsupported Lockfiles (`SKIPPED`)
+
+Recognized lockfiles that are not yet parsed in v1—`yarn.lock`, `pnpm-lock.yaml`, `poetry.lock`, `Pipfile.lock`, `Cargo.lock`, `Gemfile.lock`, `go.sum`, `uv.lock`, `composer.lock`, and `packages.lock.json`—are reported transparently as a `SKIPPED` entry instead of crashing with an invalid-manifest error:
+
+* Default `scan yarn.lock`: prints `SKIPPED=1` explaining the unsupported lockfile format and exits `0`.
+* Strict `scan yarn.lock --strict`: exits `1` because `SKIPPED > 0`.
 
 ---
 
@@ -492,7 +499,7 @@ DepVet Read-Only Manifest Scan
 ================================================================================
 Manifest     : pom.xml
 Policy       : default-1.0
-Tool Version : 0.2.0-M2
+Tool Version : 0.3.0-M3
 Evaluated At : 2026-12-21T05:45:16.227304200Z
 Summary      : total=1 | PASS=1 | WARN=0 | FAIL=0 | ERROR=0 | SKIPPED=3
 
@@ -705,9 +712,14 @@ depvet/
         ├── DepVetCliTest.java
         ├── DepsDevClientTest.java
         ├── HtmlRendererTest.java
+        ├── JsonSupportTest.java
         ├── ManifestParserTest.java
+        ├── MarkdownRendererTest.java
         ├── PolicyEvaluatorTest.java
-        └── SnapshotCacheTest.java
+        ├── SnapshotCacheTest.java
+        ├── SnapshotHasherTest.java
+        ├── TerminalRendererTest.java
+        └── TerminalSanitizerTest.java
 ```
 
 ---
