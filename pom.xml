@@ -11,6 +11,26 @@
 
     <name>DepVet CLI</name>
     <description>Pre-adoption open-source dependency vetting CLI backed by Google deps.dev v3</description>
+    <url>https://github.com/vinayA5-nabhas/depvet</url>
+
+    <licenses>
+        <license>
+            <name>MIT License</name>
+            <url>https://opensource.org/licenses/MIT</url>
+            <distribution>repo</distribution>
+        </license>
+    </licenses>
+
+    <scm>
+        <connection>scm:git:https://github.com/vinayA5-nabhas/depvet.git</connection>
+        <developerConnection>scm:git:ssh://git@github.com/vinayA5-nabhas/depvet.git</developerConnection>
+        <url>https://github.com/vinayA5-nabhas/depvet</url>
+    </scm>
+
+    <issueManagement>
+        <system>GitHub Issues</system>
+        <url>https://github.com/vinayA5-nabhas/depvet/issues</url>
+    </issueManagement>
 
     <properties>
         <!-- Always use UTF-8 without BOM so builds behave identically on Windows, macOS, and Linux -->
@@ -21,7 +41,7 @@
 
         <!-- Pinned dependency versions -->
         <picocli.version>4.7.7</picocli.version>
-        <!-- Jackson 2.21 LTS line (patched against CVE-2026-110879) -->
+        <!-- Jackson 2.21.8 fixes CVE-2026-110879 (CVSS 9.8); 2.21.10 is used here -->
         <jackson.version>2.21.10</jackson.version>
         <junit.version>5.14.5</junit.version>
     </properties>
@@ -97,8 +117,8 @@
                     <docencoding>UTF-8</docencoding>
                     <charset>UTF-8</charset>
                     <show>protected</show>
-                    <windowtitle>DepVet CLI 0.3.0-M3 API Documentation</windowtitle>
-                    <doctitle>DepVet CLI - Pre-Adoption Dependency Vetting Tool (M3)</doctitle>
+                    <windowtitle>DepVet CLI ${project.version} API Documentation</windowtitle>
+                    <doctitle>DepVet CLI - Pre-Adoption Dependency Vetting Tool (${project.version})</doctitle>
                     <failOnError>true</failOnError>
                 </configuration>
             </plugin>
@@ -119,6 +139,10 @@
                             <transformers>
                                 <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
                                     <mainClass>com.depvet.DepVetCli</mainClass>
+                                </transformer>
+                                <!-- Merge NOTICE files from bundled Apache-2.0 libraries (Picocli, Jackson) instead of overwriting them -->
+                                <transformer implementation="org.apache.maven.plugins.shade.resource.ApacheNoticeResourceTransformer">
+                                    <projectName>DepVet CLI</projectName>
                                 </transformer>
                             </transformers>
                             <filters>

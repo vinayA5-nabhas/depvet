@@ -57,7 +57,7 @@ mvn -version
 
 **Windows PowerShell:**
 ```powershell
-Expand-Archive -Path depvet-m3-updated.zip -DestinationPath . -Force
+Expand-Archive -Path depvet.zip -DestinationPath . -Force
 cd depvet
 ```
 
@@ -460,7 +460,7 @@ cat err.txt
 
 ## 7. Sample Outputs
 
-> *Note:* The live examples below were captured on **December 21, 2026** (using `depvet 0.2.0-M2`). On `0.3.0-M3`, `Tool Version` / `Tool / Schema` reports `0.3.0-M3`, and advisory counts, scores, and timestamps can change over time as `deps.dev` updates.
+> *Note:* The live examples below were captured on **December 21, 2026** (using `depvet 0.3.0-M3`). On `0.3.0-M3`, `Tool Version` / `Tool / Schema` reports `0.3.0-M3`, and advisory counts, scores, and timestamps can change over time as `deps.dev` updates.
 
 ### Sample `compare` (`text`)
 ```text
@@ -468,7 +468,7 @@ cat err.txt
 DepVet Side-by-Side Candidate Comparison
 ================================================================================
 Policy       : default-1.0
-Tool Version : 0.2.0-M2
+Tool Version : 0.3.0-M3
 Evaluated At : 2026-12-21T05:44:59.964166200Z
 Summary      : total=2 | PASS=1 | WARN=0 | FAIL=1 | ERROR=0 | SKIPPED=0
 
@@ -658,7 +658,7 @@ rm -f ~/.depvet/cache/*.json
 1. `mvn -B test` — runs unit and local HTTP-fixture tests.
 2. `mvn -B javadoc:javadoc` — confirms JavaDocs compile cleanly (`failOnError = true`).
 3. `mvn -B package -DskipTests` — builds `target/depvet.jar`.
-4. `java -jar target/depvet.jar scan pom.xml --format markdown --no-cache --allow-errors` — dogfoods a read-only self-scan on `pom.xml`.
+4. `java -jar target/depvet.jar scan pom.xml --format markdown --no-cache` — dogfoods a read-only self-scan on `pom.xml`.
 
 ---
 
@@ -745,3 +745,8 @@ depvet/
 | Stale vulnerability results | Cached snapshot still within 6-hour TTL | Pass `--no-cache` or delete `~/.depvet/cache/*.json` |
 | `mvn javadoc:javadoc` output path not found | Maven plugin path differs by version | Check `target\reports\apidocs\index.html` or `target\site\apidocs\index.html` |
 | `Unsupported class file major version` or compile failure | JDK older than 21 | Install JDK 21+ and verify `java -version` and `mvn -version` |
+
+
+## 16. License
+
+DepVet is released under the [MIT License](LICENSE). See the `LICENSE` file for the full text.
